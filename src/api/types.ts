@@ -40,6 +40,7 @@ export interface Summary {
 export interface WarehouseMap {
   generated_at: string;
   summary: Summary;
+  shuttle: (Shuttle & { operations_available: boolean }) | null;
   locations: Location[];
 }
 

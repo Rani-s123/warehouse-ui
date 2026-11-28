@@ -17,6 +17,18 @@ export default defineConfig({
   define: {
     __API_BASE_URL__: JSON.stringify(apiBaseUrl),
   },
-  server: { host, port, strictPort: true },
-  preview: { host, port, strictPort: true },
+  // allowedHosts: the evaluator may reach the dev server by a container/host name, not only localhost.
+  server: { host, port, strictPort: true, allowedHosts: true },
+  preview: { host, port, strictPort: true, allowedHosts: true },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          mui: ['@mui/material', '@emotion/react', '@emotion/styled'],
+          charts: ['recharts'],
+        },
+      },
+    },
+  },
 });

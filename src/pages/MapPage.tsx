@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -10,6 +10,8 @@ import {
   Snackbar,
   Stack,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import Grid from '@mui/material/Grid2';
 import AddBoxIcon from '@mui/icons-material/AddBox';
@@ -36,11 +38,22 @@ export default function MapPage() {
   const [unloadTarget, setUnloadTarget] = useState<Pallet | null>(null);
   const [notice, setNotice] = useState<{ message: string; severity: 'success' | 'error' } | null>(null);
 
+  const theme = useTheme();
+  const stacked = useMediaQuery(theme.breakpoints.down('md'));
+  const panelRef = useRef<HTMLDivElement>(null);
+
   const selectedLoc = data?.locations.find((l) => l.code === selected) ?? null;
   const freeLocations = useMemo(
     () => (data?.locations ?? []).filter((l) => !l.is_transfer && !l.pallet).map((l) => l.code),
     [data],
   );
+  const shuttleDown = data?.shuttle ? !data.shuttle.operations_available : false;
+
+  const select = (code: string) => {
+    setSelected(code);
+    // On phones the details panel sits below the grid; bring it into view.
+    if (stacked) window.setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  };
 
   return (
     <Stack spacing={2}>
@@ -58,7 +71,7 @@ export default function MapPage() {
             variant="contained"
             startIcon={<AddBoxIcon />}
             onClick={() => setLoadOpen(true)}
-            disabled={!data}
+            disabled={!data || shuttleDown}
             sx={{ alignSelf: { xs: 'stretch', sm: 'center' } }}
           >
             Load pallet
@@ -69,6 +82,13 @@ export default function MapPage() {
       {error && (
         <Alert severity="error" role="alert">
           Could not refresh the map: {error.message} {data && 'Showing the last known state.'}
+        </Alert>
+      )}
+
+      {shuttleDown && data?.shuttle && (
+        <Alert severity="warning" data-testid="shuttle-warning">
+          Shuttle {data.shuttle.identifier} is {data.shuttle.status}. Loading and unloading are unavailable until it is
+          back in service.
         </Alert>
       )}
 
@@ -83,9 +103,9 @@ export default function MapPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 8 }}>
           <Card>
-            <CardContent>
+            <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
               {data ? (
-                <WarehouseGrid locations={data.locations} selected={selected} onSelect={setSelected} />
+                <WarehouseGrid locations={data.locations} selected={selected} onSelect={select} />
               ) : (
                 <Skeleton variant="rounded" height={420} />
               )}
@@ -96,7 +116,7 @@ export default function MapPage() {
           </Card>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card data-testid="location-panel">
+          <Card data-testid="location-panel" ref={panelRef} sx={{ scrollMarginTop: 72 }}>
             <CardContent>
               {!selectedLoc && (
                 <Typography color="text.secondary">Select a location on the map to see its details.</Typography>
@@ -124,7 +144,12 @@ export default function MapPage() {
                     <>
                       <Typography variant="body2">This storage location is free.</Typography>
                       {perms.operateStock && (
-                        <Button variant="outlined" startIcon={<AddBoxIcon />} onClick={() => setLoadOpen(true)}>
+                        <Button
+                          variant="outlined"
+                          startIcon={<AddBoxIcon />}
+                          onClick={() => setLoadOpen(true)}
+                          disabled={shuttleDown}
+                        >
                           Load pallet to {selectedLoc.code}
                         </Button>
                       )}
@@ -139,6 +164,7 @@ export default function MapPage() {
                           color="error"
                           startIcon={<OutboxIcon />}
                           onClick={() => setUnloadTarget(selectedLoc.pallet)}
+                          disabled={shuttleDown}
                         >
                           Unload to A1
                         </Button>
@@ -180,6 +206,7 @@ export default function MapPage() {
       )}
 
       <Snackbar
+        key={notice?.message}
         open={!!notice}
         autoHideDuration={6000}
         onClose={() => setNotice(null)}

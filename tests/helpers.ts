@@ -25,12 +25,20 @@ export function uniqueId(prefix: string) {
   return `${prefix}-${stamp}${rand}`;
 }
 
+// One API session per demo role per worker: each login costs a password hash (~0.5 s), and no test
+// revokes demo-account sessions. Tests about login/logout use the UI form instead.
+const tokenCache = new Map<RoleName, string>();
+
 export async function apiLogin(role: RoleName): Promise<{ api: APIRequestContext; token: string }> {
-  const anon = await request.newContext({ baseURL: API_BASE_URL });
-  const res = await anon.post('/api/auth/login/', { data: credentials(role) });
-  expect(res.status(), `API login as ${role}`).toBe(200);
-  const { token } = await res.json();
-  await anon.dispose();
+  let token = tokenCache.get(role);
+  if (!token) {
+    const anon = await request.newContext({ baseURL: API_BASE_URL });
+    const res = await anon.post('/api/auth/login/', { data: credentials(role) });
+    expect(res.status(), `API login as ${role}`).toBe(200);
+    token = (await res.json()).token as string;
+    await anon.dispose();
+    tokenCache.set(role, token);
+  }
   const api = await request.newContext({
     baseURL: API_BASE_URL,
     extraHTTPHeaders: { Authorization: `Token ${token}` },

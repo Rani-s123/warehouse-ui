@@ -63,7 +63,7 @@ export default function WarehouseGrid({ locations, selected, onSelect }: Props) 
 
   return (
     <Box
-      role="grid"
+      role="group"
       aria-label="Warehouse floor, columns A to E, rows 1 to 5"
       data-testid="warehouse-grid"
       sx={{
@@ -79,7 +79,7 @@ export default function WarehouseGrid({ locations, selected, onSelect }: Props) 
         </Box>
       ))}
       {ROWS.map((r) => (
-        <Box key={r} role="row" sx={{ display: 'contents' }}>
+        <Box key={r} sx={{ display: 'contents' }}>
           <Box sx={{ ...headerSx, alignSelf: 'center' }} aria-hidden>
             {r}
           </Box>
@@ -98,9 +98,8 @@ export default function WarehouseGrid({ locations, selected, onSelect }: Props) 
             return (
               <ButtonBase
                 key={code}
-                role="gridcell"
                 aria-label={label}
-                aria-selected={isSelected}
+                aria-pressed={isSelected}
                 data-testid={`cell-${code}`}
                 data-state={state}
                 onClick={() => onSelect(code)}
@@ -133,7 +132,14 @@ export default function WarehouseGrid({ locations, selected, onSelect }: Props) 
                 <Typography
                   component="span"
                   data-testid={`cell-${code}-status`}
-                  sx={{ fontSize: { xs: 10, sm: 12 }, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.3 }}
+                  sx={{
+                    fontSize: { xs: 10, sm: 12 },
+                    fontWeight: 600,
+                    // Upper case does not fit a ~47px phone cell; sentence case does.
+                    textTransform: { xs: 'none', sm: 'uppercase' },
+                    letterSpacing: { xs: 0, sm: 0.3 },
+                    whiteSpace: 'nowrap',
+                  }}
                 >
                   {state === 'transfer' ? (
                     <>

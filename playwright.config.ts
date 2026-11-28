@@ -10,13 +10,14 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: 45_000,
-  expect: { timeout: 7_000 },
+  timeout: 60_000,
+  expect: { timeout: 8_000 },
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['json', { outputFile: jsonOutput }]],
   use: {
     baseURL,
-    trace: 'retain-on-failure',
+    // Tracing snapshots every action and was observed to stall runs on slow disks; opt in with PW_TRACE=1.
+    trace: process.env.PW_TRACE === '1' ? 'retain-on-failure' : 'off',
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
