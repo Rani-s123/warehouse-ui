@@ -7,8 +7,8 @@ and admins manage users. All roles see the live map, pallet details and shuttle 
 
 | | |
 | --- | --- |
-| UI repository (this repo) | `https://github.com/<you>/warehouse-ui` |
-| API repository | `https://github.com/<you>/warehouse-api`, setup in its [README](https://github.com/<you>/warehouse-api#readme) |
+| UI repository (this repo) | `https://github.com/Rani-s123/warehouse-ui` |
+| API repository | `https://github.com/Rani-s123/warehouse-api`, setup in its [README](https://github.com/Rani-s123/warehouse-api#readme) |
 | Hosted UI / login | `https://<ui-host>/login` |
 | Hosted API | `https://<api-host>/health/` |
 | Design | [DESIGN.md](DESIGN.md): interpretation, architecture, permissions, validation, history chart, trade-offs |
@@ -25,7 +25,7 @@ the submission form only.
 
 ## Running locally
 
-### 1. API (see the [API README](https://github.com/<you>/warehouse-api#readme) for details)
+### 1. API (see the [API README](https://github.com/Rani-s123/warehouse-api#readme) for details)
 
 ```bash
 cd warehouse-api
