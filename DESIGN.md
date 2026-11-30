@@ -44,7 +44,12 @@ Database-level guarantees (partial unique indexes, which work on both SQLite and
 - `quantity > 0`, `battery_percent <= 100`
 
 So even if two requests race past the application checks, the database rejects the second, and the
-service turns that `IntegrityError` into the same 409 message.
+service turns that `IntegrityError` into the same 409 message. A Playwright test fires two loads into
+the same location at once and asserts exactly one 201 and one 409.
+
+On SQLite, transactions start with `BEGIN IMMEDIATE` (writers queue instead of hitting "database is
+locked" on lock upgrade), and the database runs in WAL mode so the 3-second map polling never waits
+behind a write.
 
 ## 3. Workflows and permissions
 
@@ -54,6 +59,10 @@ service turns that `IntegrityError` into the same 409 message.
 | Load / unload | ✓ | – | ✓ |
 | Dashboard (stats + history) | ✓ | ✓ | – |
 | User administration | ✓ | – | – |
+
+**Shuttle availability**: if the stored shuttle status is `FAULT` or `MAINTENANCE`, the API refuses
+loads and unloads (409 `shuttle_unavailable`). The map shows a warning banner and disables the
+Load/Unload buttons, using the `shuttle` block included in every map poll.
 
 **Load** (`POST /api/stock/load/`), inside one transaction:
 1. Validate the input format (400).
@@ -81,9 +90,12 @@ remove/restore access.
 
 **Authentication**: `POST /api/auth/login/` returns a random token. Only its SHA-256 hash is stored,
 and it expires after 12 h (configurable). Each login gets its own token, so logging out in one browser
-does not end other sessions. Login is rate-limited (60/min per IP). Tokens are sent in the
+does not end other sessions. After 10 failed sign-ins for the same username from the same IP, further
+attempts get a 429 for 15 minutes, and a successful sign-in resets the counter. Tokens are sent in the
 `Authorization` header rather than cookies, so CSRF does not apply. CORS is restricted to configured UI
-origins. The UI keeps the token in `localStorage`, a known XSS trade-off accepted for this scope.
+origins. These are normalised (a trailing slash or path is stripped, because `django-cors-headers` refuses
+to start otherwise), and local loopback origins on any port are accepted so `localhost` vs `127.0.0.1`
+cannot break a local run. Loopback is disabled for hosted deployments. The UI keeps the token in `localStorage`, a known XSS trade-off accepted for this scope.
 An expired or revoked token causes a 401, and the UI returns to the login page with a message.
 
 ## 4. Live updates
@@ -147,7 +159,12 @@ history in the Pallets page. Dates are relative to the seeding day, so the windo
   but there is no UI to change it. Use Django admin at `/admin/` with the demo admin account.
 - **No pallet editing or move-between-locations**: these are not in the brief, and every change of a
   physical location should go through A1.
-- Login throttling uses in-process memory, so it resets on restart and is per worker.
+- The login lockout counter lives in process memory: it resets on restart and is per worker. Behind
+  a proxy that hides client IPs (e.g. Render), it is effectively per username, so someone could
+  deliberately lock an account for 15 minutes. That is the usual trade-off between brute-force
+  protection and lockout abuse.
+- Removing a user's access takes effect on their next request: an open session sees a 401 on its
+  next 3-second poll and returns to the login page with an explanation (covered by an e2e test).
 
 ## 8. Deferred work
 
