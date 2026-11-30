@@ -9,8 +9,8 @@ and admins manage users. All roles see the live map, pallet details and shuttle 
 | --- | --- |
 | UI repository (this repo) | `https://github.com/Rani-s123/warehouse-ui` |
 | API repository | `https://github.com/Rani-s123/warehouse-api`, setup in its [README](https://github.com/Rani-s123/warehouse-api#readme) |
-| Hosted UI / login | `https://<ui-host>/login` |
-| Hosted API | `https://<api-host>/health/` |
+| Hosted UI / login | `https://warehouse-ui-one.vercel.app/login` |
+| Hosted API | `https://warehouse-api-qa2x.onrender.com/health/` |
 | Design | [DESIGN.md](DESIGN.md): interpretation, architecture, permissions, validation, history chart, trade-offs |
 | AI usage | [AI_USAGE.md](AI_USAGE.md) |
 
